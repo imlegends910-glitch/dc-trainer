@@ -1,0 +1,22 @@
+name: Patch APK
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Ambil APK ori dari Release "base"
+        run: gh release download base --pattern base.apk
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: bash patch.sh base.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game-trainer
+          path: out/game-trainer.apk
