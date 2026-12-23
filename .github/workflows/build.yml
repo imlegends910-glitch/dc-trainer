@@ -14,4 +14,6 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Ambil APK ori
-        run: gh release download base --pattern
+        run: gh release download base -p game_android_final.apk -O base.apk
+        env:
+          GH_TOKEN: ${{ github.token }}
