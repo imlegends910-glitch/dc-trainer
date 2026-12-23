@@ -7,16 +7,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: for z in *.zip; do unzip -o -j "$z"; done
+      - name: Ekstrak source
+        run: for z in *.zip; do unzip -o -j "$z"; done
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - run: gh release download base --pattern base.apk
-        env:
-          GH_TOKEN: ${{ github.token }}
-      - run: bash patch.sh base.apk
-      - uses: actions/upload-artifact@v4
-        with:
-          name: game-trainer
-          path: out/game-trainer.apk
+      - name: Ambil APK ori
+        run: gh release download base --pattern
