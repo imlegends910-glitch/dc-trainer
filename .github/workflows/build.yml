@@ -1,5 +1,8 @@
 name: Patch APK
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    paths: ['**.zip']
 permissions:
   contents: read
 jobs:
@@ -7,21 +10,37 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Ekstrak source
-        run: for z in *.zip; do unzip -o -j "$z"; done
+      - name: Ekstrak zip versi terbaru
+        run: |
+          ZIP=$(ls *.zip | sort -V | tail -1)
+          echo "Dipakai: $ZIP"
+          mkdir src
+          unzip -q "$ZIP" -d src
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Toolchain libshv
+        run: sudo apt-get update && sudo apt-get install -y clang lld llvm python3-numpy
+      - name: Build DC Trainer
+        working-directory: src
+        run: gradle assembleDebug --stacktrace
       - name: Ambil APK ori
-        run: gh release download base -p game_android_final.apk -O base.apk
         env:
           GH_TOKEN: ${{ github.token }}
-      - name: Patch APK
-        run: bash patch.sh base.apk
+        run: gh release download base -p game_android_final.apk -O src/embed/base.apk
+      - name: Tanam ke game
+        working-directory: src/embed
+        run: bash patch.sh base.apk ../app/build/outputs/apk/debug/*.apk
+      - name: Beri nomor build
+        working-directory: src/embed/out
+        run: mv game-trainer.apk game-trainer-b${{ github.run_number }}.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: game-trainer
-          path: out/game-trainer.apk
+          name: game-trainer-b${{ github.run_number }}
+          path: src/embed/out/game-trainer-b${{ github.run_number }}.apk
           if-no-files-found: error
           compression-level: 0
