@@ -17,3 +17,11 @@ jobs:
         run: gh release download base -p game_android_final.apk -O base.apk
         env:
           GH_TOKEN: ${{ github.token }}
+      - name: Patch APK
+        run: bash patch.sh base.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game-trainer
+          path: out/game-trainer.apk
+          if-no-files-found: error
+          compression-level: 0
