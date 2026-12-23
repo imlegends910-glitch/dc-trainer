@@ -7,12 +7,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: for z in *.zip; do unzip -o -j "$z"; done
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - name: Ambil APK ori dari Release "base"
-        run: gh release download base --pattern base.apk
+      - run: gh release download base --pattern base.apk
         env:
           GH_TOKEN: ${{ github.token }}
       - run: bash patch.sh base.apk
