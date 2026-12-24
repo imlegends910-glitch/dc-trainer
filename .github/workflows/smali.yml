@@ -1,0 +1,27 @@
+name: Ambil Smali Analog
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/smali.yml']
+permissions:
+  contents: read
+jobs:
+  smali:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Bongkar base.apk
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download base -p base.apk -R "$GITHUB_REPOSITORY"
+          curl -fL -o apktool.jar https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar
+          java -jar apktool.jar d -r -f base.apk -o apk
+          mkdir -p hasil && cp -r apk/smali*/com/thegwchr hasil/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smali-analog
+          path: hasil
