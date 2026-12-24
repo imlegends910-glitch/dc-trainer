@@ -17,7 +17,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download base -p base.apk -R "$GITHUB_REPOSITORY"
+          echo "Isi release base:"
+          gh release view base -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name'
+          gh release download base -D unduh -R "$GITHUB_REPOSITORY"
+          APK=$(ls -S unduh/*.apk | head -1)
+          echo "Dipakai: $APK"
+          cp "$APK" base.apk
           curl -fL -o apktool.jar https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar
           java -jar apktool.jar d -r -f base.apk -o apk
           mkdir -p hasil && cp -r apk/smali*/com/thegwchr hasil/
