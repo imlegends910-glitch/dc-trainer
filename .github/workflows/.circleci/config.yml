@@ -1,0 +1,38 @@
+version: 2.1
+jobs:
+  patch:
+    docker:
+      - image: eclipse-temurin:17-jdk-noble
+    resource_class: medium
+    environment:
+      ANDROID_HOME: /opt/android-sdk
+      GH_REPO: imlegends910-glitch/dc-trainer
+      CI: "true"
+    steps:
+      - run: apt-get update && apt-get install -y git openssh-client
+      - checkout
+      - run:
+          name: Build APK
+          no_output_timeout: 30m
+          command: |
+            apt-get update
+            apt-get install -y clang lld llvm gcc python3-numpy python3-pil unzip curl jq
+            unzip -oq ./*.zip
+            grep -q 'boolean\[\] started' embed/SplashIntro.java
+            curl -fL -o /tmp/cmd.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+            mkdir -p $ANDROID_HOME/cmdline-tools
+            unzip -q /tmp/cmd.zip -d /tmp && mv /tmp/cmdline-tools $ANDROID_HOME/cmdline-tools/latest
+            yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
+            $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+            curl -fL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.9-bin.zip
+            unzip -q /tmp/gradle.zip -d /opt
+            /opt/gradle-8.9/bin/gradle assembleDebug --stacktrace
+            ID=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/$GH_REPO/releases/tags/base | jq -r '.assets[] | select(.name=="base.apk") | .id')
+            curl -fL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" -o embed/base.apk https://api.github.com/repos/$GH_REPO/releases/assets/$ID
+            cd embed && bash patch.sh base.apk ../app/build/outputs/apk/debug/*.apk
+      - store_artifacts:
+          path: embed/out/game-trainer.apk
+workflows:
+  build:
+    jobs:
+      - patch
