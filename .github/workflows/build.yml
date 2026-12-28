@@ -10,12 +10,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Ekstrak zip versi terbaru
+      - name: Ekstrak semua zip
         run: |
-          ZIP=$(ls *.zip | sort -V | tail -1)
-          echo "Dipakai: $ZIP"
           mkdir src
-          unzip -q "$ZIP" -d src
+          for ZIP in $(ls *.zip | sort -V); do
+            echo "Dipakai: $ZIP"
+            unzip -qo "$ZIP" -d src
+          done
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
